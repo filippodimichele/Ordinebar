@@ -29,6 +29,30 @@
       "name": "Cornetto vuoto",
       "price": 1.2,
       "category": "dolci"
+    },
+    {
+      "name": "Panino Cotto e Mozzarella",
+      "price": 4.5,
+      "category": "panini",
+      "id": "G8AtmJz8o_s"
+    },
+    {
+      "name": "Spremuta d'Arancia",
+      "price": 3,
+      "category": "bevande",
+      "id": "9P9540VWl6U"
+    },
+    {
+      "name": "Cornetto al Cioccolato",
+      "price": 1.8,
+      "category": "dolci",
+      "id": "qOQqP6DSlWk"
+    },
+    {
+      "name": "Crostata all'Albicocca",
+      "price": 2.5,
+      "category": "dolci",
+      "id": "Y9I_8YykJbU"
     }
   ],
   "orders": [],

@@ -1,13 +1,10 @@
 
 import { useEffect, useState } from "react";
-import Menu from "./components/Menu";
-import Order from "./components/Order";
-import CheckoutForm from "./components/CheckoutForm";
-import PendingOrders from "./components/PendingOrders";
-import ProductManagement from "./components/ProductManagement";
 import formatPrice from "./utils/formatPrice";
 import type { Checkout, OrderItem, ConfirmedOrder, Product } from "./types";
 import { env } from "./utils/env";
+import { Link, Outlet } from "react-router";
+import { ChefHat, ClipboardCheck, ShoppingBasket } from "lucide-react"; 
 
 function App() {
     const [order, setOrder] = useState<OrderItem[]>([]);
@@ -18,6 +15,10 @@ function App() {
     const [ordersError, setOrdersError] = useState("");
 
     const [products, setProducts] = useState<Product[]>([]);
+    const [searchQuery, setSearchQuery] = useState(
+        localStorage.getItem("menuSearch") ?? ""
+    );
+    const [isSearching, setIsSearching] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
     const [productError, setProductError] = useState("");
@@ -47,20 +48,14 @@ function App() {
 
     useEffect(() => {
         async function fetchProducts() {
-            try {
-                const response = await fetch(`${env.backendUrl}/ordinebar`);
+            const savedQuery = localStorage.getItem("menuSearch") ?? "";
 
-                if (!response.ok) {
-                    throw new Error();
-                }
+            setSearchQuery(savedQuery);
+            setIsLoading(true);
 
-                const data: Product[] = await response.json();
-                setProducts(data);
-            } catch {
-                setLoadError("Impossibile caricare il menu.");
-            } finally {
-                setIsLoading(false);
-            }
+            await handleSearch(savedQuery);
+
+            setIsLoading(false);
         }
 
         fetchProducts();
@@ -212,7 +207,7 @@ function App() {
     }
 
     // creazione e registrazione di un ordine confermato
-    async function handleConfirmOrder(checkout: Checkout, finalTotal:number): Promise<boolean> {
+    async function handleConfirmOrder(checkout: Checkout, finalTotal: number): Promise<boolean> {
         setConfirmation("");
         setOrderError("");
 
@@ -277,7 +272,59 @@ function App() {
             return false;
         }
     }
+    async function handleSearch(query: string) {
+        setIsSearching(true);
+        setLoadError("");
 
+        const trimmedQuery = query.trim();
+
+        localStorage.setItem("menuSearch", trimmedQuery);
+        setSearchQuery(trimmedQuery);
+
+        try {
+            if (!trimmedQuery) {
+                const response = await fetch(`${env.backendUrl}/ordinebar`);
+
+                if (!response.ok) {
+                    throw new Error();
+                }
+
+                const data: Product[] = await response.json();
+                setProducts(data);
+                return;
+            }
+
+            const encodedQuery = encodeURIComponent(trimmedQuery);
+
+            const [nameResponse, categoryResponse] = await Promise.all([
+                fetch(
+                    `${env.backendUrl}/ordinebar?name:contains=${encodedQuery}`
+                ),
+                fetch(
+                    `${env.backendUrl}/ordinebar?category:contains=${encodedQuery}`
+                ),
+            ]);
+
+            if (!nameResponse.ok || !categoryResponse.ok) {
+                throw new Error();
+            }
+
+            const nameResults: Product[] = await nameResponse.json();
+            const categoryResults: Product[] = await categoryResponse.json();
+
+            const results = new Map<string, Product>();
+
+            [...nameResults, ...categoryResults].forEach((product) => {
+                results.set(product.id, product);
+            });
+
+            setProducts([...results.values()]);
+        } catch {
+            setLoadError("Errore durante la ricerca dei prodotti.");
+        } finally {
+            setIsSearching(false);
+        }
+    }
     // rimozione di un ordine dopo il ritiro
     async function handleOrderCollected(id: number) {
         setCollectionError("");
@@ -304,79 +351,60 @@ function App() {
             <h1 className="text-center text-3xl font-bold">
                 Il bar della scuola
             </h1>
+            <nav className="flex justify-center gap-4">
+                <Link to="/" className="flex items-center gap-2 bg-amber-500 px-4 py-2">
+                    <ChefHat size={18} />
+                    Menu
+                </Link>
 
-            <ProductManagement
-                onAdd={handleAddProduct}
-                onUpdate={handleUpdateProduct}
-                editingProduct={editingProduct}
-                onCancelEdit={() => setEditingProduct(null)}
-                error={productError}
+                <Link
+                    to="/ordine"
+                    className="rounded-lg bg-blue-200 px-4 py-2 flex items-center gap-2 "
+                >
+                    <ShoppingBasket size={16} />
+                    Il tuo ordine
+                </Link>
+
+                <Link
+                    to="/ordini"
+                    className="rounded-lg  px-4 py-2 bg-green-500 flex items-center gap-2" >
+                        <ClipboardCheck size={16} />
+                    Ordini da ritirare
+                </Link>
+            </nav>
+
+            {/* serve ad inserire la pagina figlia */}
+            <Outlet
+                context={{
+                    products,
+                    order,
+                    total,
+                    handleAdd,
+                    handleQuantityChange,
+                    isLoading,
+                    loadError,
+                    productError,
+                    editingProduct,
+                    handleAddProduct,
+                    handleUpdateProduct,
+                    handleDeleteProduct,
+                    setEditingProduct,
+                    confirmation,
+                    orderError,
+                    isOrdersLoading,
+                    ordersError,
+                    collectionError,
+                    recreationFull,
+                    handleConfirmOrder,
+                    handleOrderCollected,
+                    pendingOrders,
+                    searchQuery,
+                    isSearching,
+                    handleSearch,
+                    setSearchQuery,
+
+                }}
             />
-
-            <section className="space-y-4">
-                <h2 className="text-2xl font-bold">Menu</h2>
-
-                {isLoading ? (
-                    <p>Caricamento menu...</p>
-                ) : loadError ? (
-                    <p className="font-semibold text-red-600">
-                        {loadError}
-                    </p>
-                ) : (
-                    <Menu
-                        products={products}
-                        onAdd={handleAdd}
-                        onEdit={setEditingProduct}
-                        onDelete={handleDeleteProduct}
-                        order={order}
-                    />
-                )}
-            </section>
-
-            <Order
-                order={order}
-                products={products}
-                total={total}
-                onQuantityChange={handleQuantityChange}
-            />
-
-            <section className="space-y-4">
-                <h2 className="text-2xl font-bold">Conferma ordine</h2>
-
-                <CheckoutForm
-                    onSubmit={handleConfirmOrder}
-                    disabled={order.length === 0}
-                    total={total}
-                    error={orderError}
-                    recreationFull={recreationFull}
-                />
-
-                {confirmation && (
-                    <p className="font-semibold text-green-800">
-                        {confirmation}
-                    </p>
-                )}
-            </section>
-
-            {isOrdersLoading ? (
-                <p>Caricamento ordini...</p>
-            ) : ordersError ? (
-                <p className="font-semibold text-red-600">
-                    {ordersError}
-                </p>
-            ) : (
-                <>
-                    {collectionError && (
-                        <p className="font-semibold text-red-600">
-                            {collectionError}
-                        </p>
-                    )}
-                    <PendingOrders
-                        orders={pendingOrders}
-                        onCollected={handleOrderCollected}
-                    />
-                </>
-            )}
         </main>
     );
 }

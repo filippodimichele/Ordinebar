@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MorphIcon } from "morphicons/react";
 import { Plus, SquarePen } from "lucide-react";
 import { Trash2, Check } from "lucide";
+import { Link } from "react-router";
 
 interface MenuProps {
     products: Product[];
@@ -52,9 +53,12 @@ function Menu({ products, onAdd, onEdit, onDelete, order }: MenuProps) {
                                         className="flex items-center justify-between rounded-2xl border border-gray-300 p-4"
                                     >
                                         <div>
-                                            <h3 className="font-semibold">
+                                            <Link
+                                                to={`/prodotto/${product.id}`}
+                                                className="font-semibold hover:underline"
+                                            >
                                                 {product.name}
-                                            </h3>
+                                            </Link>
 
                                             <p className="text-gray-500">
                                                 {formatPrice(product.price)}

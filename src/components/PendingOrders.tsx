@@ -1,6 +1,7 @@
 
 import type { ConfirmedOrder } from "../types";
 import formatPrice from "../utils/formatPrice";
+import { Link } from "react-router";
 
 type PendingOrdersProps = {
     orders: ConfirmedOrder[];
@@ -30,6 +31,13 @@ function PendingOrders({ orders, onCollected }: PendingOrdersProps) {
                                 className="space-y-3 rounded-2xl border border-gray-300 p-4"
                             >
                                 <div>
+
+                                    <Link
+                                        to={`/ordini/${order.id}`}
+                                        className="inline-block text-blue-600 hover:underline"
+                                    >
+                                        Visualizza dettaglio
+                                    </Link>
                                     <h3 className="font-bold">
                                         {order.nome} ({order.classe})
                                     </h3>
